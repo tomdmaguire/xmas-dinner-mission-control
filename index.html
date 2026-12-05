@@ -577,7 +577,7 @@ function renderHeader(n) {
   document.getElementById("clock").textContent = fmtClock(n);
   const target = eff("17:00"), d = target - n;
   document.getElementById("tlabel").textContent = d >= 0 ? "T-MINUS TO DINNER" : "T-PLUS · ENJOY";
-  document.getElementById("tminus").textContent = fmtDur(Math.abs(d)).padStart(7, "0");
+  document.getElementById("tminus").textContent = fmtDur(Math.abs(d));
   const phase = n < eff("13:00") ? "STANDBY · PRE-FLIGHT"
     : n < eff("14:20") ? "PHASE 1 · PREP"
     : n < eff("16:25") ? "PHASE 2 · TURKEY ORBIT"
