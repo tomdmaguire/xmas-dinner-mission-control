@@ -39,6 +39,12 @@
   button.on { background: var(--green); color: #002; border-color: var(--green); }
   .simflag { color: var(--orange); font-size: 11px; letter-spacing: .15em; }
 
+  .shiftbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; }
+  .shiftbar .lbl { font-size: 11px; letter-spacing: .18em; color: var(--dim); }
+  .shiftbar .val { font-weight: 800; color: var(--green); }
+  .shiftbar.shifted .val { color: var(--orange); }
+  .shiftbar .hint { color: var(--gold); font-size: 12px; }
+  .shiftbar button.suggest { border-color: var(--gold); color: var(--gold); }
   .row2 { display: grid; grid-template-columns: 1.1fr 1fr 1.6fr; gap: 14px; }
   @media (max-width: 1100px) { .row2 { grid-template-columns: 1fr; } header.panel { grid-template-columns: 1fr; text-align: center; } .clockbox { text-align: center; } .clockbox .sim { justify-content: center; } }
 
@@ -163,6 +169,8 @@
       <div class="simflag" id="simflag"></div>
     </div>
   </header>
+
+  <div class="panel shiftbar" id="shiftbar"></div>
 
   <div class="row2">
     <div class="panel">
@@ -350,7 +358,7 @@ const CHECKLIST = [
 ];
 
 const KEY = "xmas2026-mission";
-const state = Object.assign({ done: {}, names: {}, checks: {}, log: [], acked: {} }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+const state = Object.assign({ done: {}, names: {}, checks: {}, log: [], acked: {}, shift: null }, JSON.parse(localStorage.getItem(KEY) || "{}"));
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 for (const k in state.names) if (CREW[k]) CREW[k].name = state.names[k];
 
@@ -358,6 +366,9 @@ let sim = null;
 const now = () => sim ? sim.base + (Date.now() - sim.real) * sim.speed : Date.now();
 const at = hm => { const [h, m] = hm.split(":").map(Number); const d = new Date(now()); d.setHours(h, m, 0, 0); return d.getTime(); };
 const pad = n => String(n).padStart(2, "0");
+const shiftMs = hmStr => state.shift && state.shift.mins && hmStr >= state.shift.from ? state.shift.mins * 60e3 : 0;
+const eff = hmStr => at(hmStr) + shiftMs(hmStr);
+const hm = hmStr => { const d = new Date(eff(hmStr)); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const fmtClock = ms => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const fmtDur = ms => { const s = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${pad(m)}:${pad(x)}`; };
 const whoName = w => w === "all" ? "ALL CREW" : CREW[w].name;
@@ -402,7 +413,7 @@ function renderBanner() {
   const b = document.getElementById("banner");
   bannerTasks = bannerTasks.filter(id => !state.done[id]);
   const rows = bannerTasks.map(id => TASKS.find(t => t.id === id)).map(t =>
-    `<div class="b-row"><span>⏰ ${t.t} · ${whoName(t.who)}: ${t.title}</span><button class="b-done" data-complete="${t.id}">✓ Complete</button></div>`);
+    `<div class="b-row"><span>⏰ ${hm(t.t)} · ${whoName(t.who)}: ${t.title}</span><button class="b-done" data-complete="${t.id}">✓ Complete</button></div>`);
   if (bannerMsg) rows.unshift(`<div class="b-row"><span>${bannerMsg}</span></div>`);
   b.innerHTML = rows.length ? rows.join("") + `<button class="b-close" data-close title="Dismiss">✕</button>` : "";
   b.classList.toggle("show", rows.length > 0);
@@ -434,8 +445,8 @@ function renderCrew() {
 
 function taskClass(t, n) {
   if (state.done[t.id]) return "done";
-  const s = at(t.t);
-  if (n >= at(t.by)) return "late";
+  const s = eff(t.t);
+  if (n >= eff(t.by)) return "late";
   if (n >= s - 2 * 60e3) return "now";
   return "";
 }
@@ -448,8 +459,8 @@ function renderLists(n) {
     document.querySelector(`[data-list="${k}"]`).innerHTML = mine.map(t => `
       <div class="task ${taskClass(t, n)}" data-id="${t.id}">
         <div class="box">${state.done[t.id] ? "✓" : ""}</div>
-        <div class="tm">${t.t}</div>
-        <div><div class="ttl">${t.title}${t.who === "all" ? '<span class="shared">ALL</span>' : ""}${t.dur ? ` <span style="color:var(--dim);font-weight:400">⏱ ${t.dur}m</span>` : ""}${t.window ? ` <span style="color:var(--dim);font-weight:400">· done by ${t.by}</span>` : ""}</div><div class="det">${t.det}</div></div>
+        <div class="tm">${hm(t.t)}</div>
+        <div><div class="ttl">${t.title}${t.who === "all" ? '<span class="shared">ALL</span>' : ""}${t.dur ? ` <span style="color:var(--dim);font-weight:400">⏱ ${t.dur}m</span>` : ""}${t.window ? ` <span style="color:var(--dim);font-weight:400">· done by ${hm(t.by)}</span>` : ""}</div><div class="det">${t.det}</div></div>
       </div>`).join("");
   }
 }
@@ -458,15 +469,15 @@ document.getElementById("crew").addEventListener("click", e => {
 });
 
 function renderNext(n) {
-  const pending = TASKS.filter(t => !state.done[t.id]).sort((a, b) => at(a.t) - at(b.t));
+  const pending = TASKS.filter(t => !state.done[t.id]).sort((a, b) => eff(a.t) - eff(b.t));
   const show = pending.slice(0, 6);
   document.getElementById("nextCount").textContent = `${pending.length} remaining`;
   document.getElementById("next").innerHTML = show.length ? show.map(t => {
-    const d = at(t.t) - n;
-    const over = n - at(t.by);
-    const label = d > 0 ? `in ${fmtDur(d)}` : over >= 0 ? `LATE ${fmtDur(over)}` : t.window ? `NOW · by ${t.by}` : "NOW";
+    const d = eff(t.t) - n;
+    const over = n - eff(t.by);
+    const label = d > 0 ? `in ${fmtDur(d)}` : over >= 0 ? `LATE ${fmtDur(over)}` : t.window ? `NOW · by ${hm(t.by)}` : "NOW";
     return `<div class="next-item ${d <= 0 ? "due" : ""}" style="border-left-color:${whoColor(t.who)}">
-      <div><div class="when">${t.t}</div><div class="who">${whoName(t.who)}</div></div>
+      <div><div class="when">${hm(t.t)}</div><div class="who">${whoName(t.who)}</div></div>
       <div>${t.title}</div><div class="in">${label}</div></div>`;
   }).join("") : `<div class="empty">🎉 All tasks complete. Merry Christmas!</div>`;
 }
@@ -493,13 +504,13 @@ document.getElementById("timers").addEventListener("click", e => {
 
 function renderEquip(n) {
   document.getElementById("equip").innerHTML = Object.values(EQUIP).map(eq => {
-    const cur = eq.segs.find(s => n >= at(s[0]) && n < at(s[1]));
-    const nxt = eq.segs.find(s => at(s[0]) > n);
+    const cur = eq.segs.find(s => n >= eff(s[0]) && n < eff(s[1]));
+    const nxt = eq.segs.find(s => eff(s[0]) > n);
     const cls = cur ? cur[4] : "idle";
     return `<div class="eq ${cls}"><div class="led"></div><div class="name">${eq.name}</div>
       <div class="state">${cur ? cur[2] : "OFF"}</div>
-      <div class="what">${cur ? `${cur[3]} · until ${cur[1]}` : ""}</div>
-      <div class="nxt">${nxt ? `Next ${nxt[0]}: ${nxt[2]} ${nxt[3]}` : cur ? "" : "Finished for today"}</div></div>`;
+      <div class="what">${cur ? `${cur[3]} · until ${hm(cur[1])}` : ""}</div>
+      <div class="nxt">${nxt ? `Next ${hm(nxt[0])}: ${nxt[2]} ${nxt[3]}` : cur ? "" : "Finished for today"}</div></div>`;
   }).join("");
 }
 
@@ -510,11 +521,11 @@ document.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => {
   renderGantt(now());
 });
 function renderGantt(n) {
-  const final = zoom === "final" || (zoom === "auto" && n >= at("16:00"));
-  const from = at(final ? "16:00" : "13:00"), to = at("17:05");
+  const final = zoom === "final" || (zoom === "auto" && n >= eff("16:00"));
+  const from = eff(final ? "16:00" : "13:00"), to = eff("17:05");
   const pos = ms => ((Math.min(Math.max(ms, from), to) - from) / (to - from)) * 100;
-  const rows = GANTT.filter(g => at(g[3]) > from).map(([label, cls, s, e]) => {
-    const l = pos(at(s)), w = pos(at(e)) - l;
+  const rows = GANTT.filter(g => eff(g[3]) > from).map(([label, cls, s, e]) => {
+    const l = pos(eff(s)), w = pos(eff(e)) - l;
     return `<div class="g-row"><div class="g-label">${label}</div><div class="g-track"><div class="g-bar ${cls}" style="left:${l}%;width:${w}%" title="${label} ${s}–${e}"></div></div></div>`;
   }).join("");
   const step = final ? 5 : 30, ticks = [];
@@ -530,16 +541,48 @@ function renderChecklist() {
   el.onchange = e => { state.checks[e.target.dataset.c] = e.target.checked; save(); };
 }
 
+function lateTicks() {
+  return TASKS.filter(t => t.dur && state.done[t.id])
+    .map(t => ({ t, late: Math.round((state.done[t.id] - at(t.t)) / 60e3) }))
+    .filter(x => x.late >= 2);
+}
+function renderShift() {
+  const el = document.getElementById("shiftbar");
+  const sh = state.shift && state.shift.mins ? state.shift : null;
+  el.classList.toggle("shifted", !!sh);
+  const latest = lateTicks().sort((a, b) => b.t.t.localeCompare(a.t.t))[0];
+  const suggest = latest && !(sh && sh.from === latest.t.t && sh.mins === latest.late)
+    ? `<span class="hint">${latest.t.title} went in ${latest.late} min late.</span> <button class="suggest" data-shift-match="${latest.t.id}">Push everything from ${latest.t.t} back ${latest.late} min</button>` : "";
+  el.innerHTML = `<span class="lbl">SCHEDULE</span>
+    <span class="val">${sh ? `+${sh.mins} min from ${sh.from} · dinner ${hm("17:00")}` : "ON PLAN · dinner 17:00"}</span>
+    ${sh ? `<button data-shift="-1">−1</button><button data-shift="1">+1</button><button data-shift="5">+5</button><button data-shift-reset>Back on plan</button>` : ""}
+    ${suggest}`;
+}
+document.getElementById("shiftbar").addEventListener("click", e => {
+  const d = e.target.dataset;
+  if (d.shiftMatch) {
+    const x = lateTicks().find(y => y.t.id === d.shiftMatch);
+    state.shift = { from: x.t.t, mins: x.late };
+    log(`⏩ Pushed everything from ${x.t.t} back ${x.late} min (dinner ${hm("17:00")})`);
+  } else if (d.shift) {
+    state.shift.mins = Math.max(0, state.shift.mins + Number(d.shift));
+    log(`⏩ Schedule now +${state.shift.mins} min from ${state.shift.from}`);
+  } else if ("shiftReset" in d) {
+    state.shift = null; log("⏩ Back on the original plan");
+  } else return;
+  save(); render();
+});
+
 function renderHeader(n) {
   document.getElementById("clock").textContent = fmtClock(n);
-  const target = at("17:00"), d = target - n;
+  const target = eff("17:00"), d = target - n;
   document.getElementById("tlabel").textContent = d >= 0 ? "T-MINUS TO DINNER" : "T-PLUS · ENJOY";
   document.getElementById("tminus").textContent = fmtDur(Math.abs(d)).padStart(7, "0");
-  const phase = n < at("13:00") ? "STANDBY · PRE-FLIGHT"
-    : n < at("14:20") ? "PHASE 1 · PREP"
-    : n < at("16:25") ? "PHASE 2 · TURKEY ORBIT"
-    : n < at("16:45") ? "PHASE 3 · OVEN SWAP"
-    : n < at("17:00") ? "PHASE 4 · FINAL APPROACH"
+  const phase = n < eff("13:00") ? "STANDBY · PRE-FLIGHT"
+    : n < eff("14:20") ? "PHASE 1 · PREP"
+    : n < eff("16:25") ? "PHASE 2 · TURKEY ORBIT"
+    : n < eff("16:45") ? "PHASE 3 · OVEN SWAP"
+    : n < eff("17:00") ? "PHASE 4 · FINAL APPROACH"
     : "TOUCHDOWN 🎄";
   document.getElementById("phase").textContent = phase;
   document.getElementById("simflag").textContent = sim ? `REHEARSAL MODE · ${sim.speed}×` : "";
@@ -549,11 +592,11 @@ const alerted = new Set(), timerAlerted = new Set();
 function primeAlerts() {
   const n = now();
   alerted.clear(); timerAlerted.clear();
-  TASKS.forEach(t => { if (at(t.t) <= n) alerted.add(t.id); });
+  TASKS.forEach(t => { if (eff(t.t) <= n) alerted.add(t.id); });
   TASKS.forEach(t => { if (t.dur && state.done[t.id] && state.done[t.id] + t.dur * 60e3 <= n) timerAlerted.add(t.id); });
 }
 function checkAlerts(n) {
-  const due = TASKS.filter(t => !alerted.has(t.id) && at(t.t) <= n);
+  const due = TASKS.filter(t => !alerted.has(t.id) && eff(t.t) <= n);
   due.forEach(t => alerted.add(t.id));
   const pending = due.filter(t => !state.done[t.id]);
   if (pending.length) {
@@ -570,7 +613,7 @@ function checkAlerts(n) {
 let lastFull = 0;
 function render() {
   const n = now();
-  renderHeader(n); renderNext(n); renderTimers(n); renderEquip(n); renderLists(n); renderGantt(n); renderBanner();
+  renderHeader(n); renderNext(n); renderTimers(n); renderEquip(n); renderLists(n); renderGantt(n); renderBanner(); renderShift();
   lastFull = n;
 }
 function tick() {
@@ -589,7 +632,7 @@ document.getElementById("jumpTime").onchange = e => { if (e.target.value) startS
 document.getElementById("speed").onchange = () => startSim(now());
 document.getElementById("resetBtn").onclick = () => {
   if (!confirm("Clear all ticks, timers and the log?")) return;
-  state.done = {}; state.acked = {}; state.log = []; save(); primeAlerts(); render(); renderLog();
+  state.done = {}; state.acked = {}; state.log = []; state.shift = null; save(); primeAlerts(); render(); renderLog();
 };
 
 (function lights() {
