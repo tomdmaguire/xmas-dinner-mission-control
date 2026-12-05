@@ -2,8 +2,6 @@
 
 A festive, mission-control style planner for getting Christmas dinner on the table at 17:00 with three cooks.
 
-**Live page:** https://tomdmaguire.github.io/xmas-dinner-mission-control/
-
 ![Mission control screenshot](docs/screenshot.png)
 
 ## Features
@@ -18,4 +16,4 @@ A festive, mission-control style planner for getting Christmas dinner on the tab
 
 ## Usage
 
-Open `index.html` in a browser, or use the live page. Progress is saved in the browser's `localStorage`, so each device keeps its own state.
+Open `index.html` in a browser. Progress is saved in the browser's `localStorage`, so each device keeps its own state.
