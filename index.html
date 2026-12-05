@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>North Pole Mission Control · Operation Xmas Dinner</title>
+<style>
+  :root {
+    --bg: #07111f; --panel: #0d1b2e; --panel2: #11233b; --line: #1e3a5c;
+    --text: #d8e6f5; --dim: #7f98b3; --green: #3ddc84; --red: #ff4d5e;
+    --gold: #ffcc4d; --ice: #8fd3ff; --orange: #ff9a3d;
+    --me: #ff4d5e; --bil: #3ddc84; --dad: #ffcc4d; --all: #8fd3ff;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 14px; }
+  body { background: radial-gradient(ellipse at top, #0f2440 0%, var(--bg) 60%); min-height: 100vh; }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55; }
+  .wrap { position: relative; z-index: 1; max-width: 1500px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .panel { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; padding: 14px; box-shadow: 0 0 0 1px #000 inset, 0 8px 24px #0006; }
+  .panel h2 { margin: 0 0 10px; font-size: 11px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .panel h2 .tag { color: var(--gold); }
+
+  header.panel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+  .brand .t1 { font-size: 11px; letter-spacing: .3em; color: var(--red); }
+  .brand .t2 { font-size: 22px; font-weight: 700; letter-spacing: .05em; margin-top: 4px; }
+  .brand .t2 span { color: var(--green); }
+  .brand .t3 { color: var(--dim); font-size: 12px; margin-top: 4px; }
+  .tminus { text-align: center; }
+  .tminus .lbl { font-size: 11px; letter-spacing: .3em; color: var(--dim); }
+  .tminus .big { font-size: 56px; font-weight: 800; color: var(--gold); text-shadow: 0 0 18px #ffcc4d66; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .tminus .phase { font-size: 12px; letter-spacing: .2em; color: var(--green); }
+  .clockbox { text-align: right; }
+  .clockbox .clock { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .clockbox .sim { margin-top: 6px; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+  button, input, select { font-family: var(--mono); font-size: 12px; background: #0a1626; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--ice); }
+  button.on { background: var(--green); color: #002; border-color: var(--green); }
+  .simflag { color: var(--orange); font-size: 11px; letter-spacing: .15em; }
+
+  .row2 { display: grid; grid-template-columns: 1.1fr 1fr 1.6fr; gap: 14px; }
+  @media (max-width: 1100px) { .row2 { grid-template-columns: 1fr; } header.panel { grid-template-columns: 1fr; text-align: center; } .clockbox { text-align: center; } .clockbox .sim { justify-content: center; } }
+
+  .next-item { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: #0a1626; border-left: 4px solid var(--all); margin-bottom: 6px; }
+  .next-item .when { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .next-item .in { color: var(--gold); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; }
+  .next-item .who { font-size: 10px; letter-spacing: .15em; color: var(--dim); text-transform: uppercase; }
+  .next-item.due { animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { background: #0a1626; } to { background: #3a1420; } }
+
+  .timer { padding: 8px 10px; border-radius: 8px; background: #0a1626; margin-bottom: 6px; }
+  .timer .top { display: flex; justify-content: space-between; gap: 8px; }
+  .timer .rem { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ice); }
+  .bar { height: 6px; background: #142a45; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); }
+  .timer.done { animation: pulse 0.6s infinite alternate; }
+  .timer.done .rem { color: var(--red); }
+  .empty { color: var(--dim); font-size: 12px; padding: 6px 0; }
+
+  .equip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .eq { background: #0a1626; border: 1px solid var(--line); border-radius: 8px; padding: 10px; position: relative; overflow: hidden; }
+  .eq .name { font-size: 11px; letter-spacing: .2em; color: var(--dim); }
+  .eq .state { font-size: 18px; font-weight: 800; margin: 6px 0 2px; }
+  .eq .what { font-size: 12px; min-height: 16px; }
+  .eq .nxt { font-size: 11px; color: var(--dim); margin-top: 6px; }
+  .eq .led { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #234; }
+  .eq.hot .led { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .eq.warm .led { background: var(--orange); box-shadow: 0 0 10px var(--orange); animation: blink 1s infinite; }
+  .eq.hot .state { color: var(--red); }
+  .eq.warm .state { color: var(--orange); }
+  .eq.idle .state { color: var(--dim); }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  .gantt { position: relative; }
+  .g-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; height: 22px; }
+  .g-label { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+  .g-track { position: relative; height: 16px; background: #0a1626; border-radius: 3px; }
+  .g-bar { position: absolute; top: 2px; height: 12px; border-radius: 3px; min-width: 3px; opacity: .9; }
+  .g-bar.oven { background: var(--red); } .g-bar.airfryer { background: var(--gold); } .g-bar.hob { background: var(--ice); } .g-bar.micro { background: var(--green); } .g-bar.prep { background: #6b7fa0; } .g-bar.rest { background: repeating-linear-gradient(45deg, #ff4d5e55 0 4px, transparent 4px 8px); border: 1px solid #ff4d5e88; }
+  .g-axis { display: grid; grid-template-columns: 150px 1fr; margin-top: 4px; }
+  .g-ticks { position: relative; height: 16px; font-size: 10px; color: var(--dim); }
+  .g-ticks span { position: absolute; transform: translateX(-50%); }
+  .g-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--green); box-shadow: 0 0 8px var(--green); pointer-events: none; }
+  .g-now::before { content: "NOW"; position: absolute; top: -14px; left: -12px; font-size: 9px; color: var(--green); letter-spacing: .1em; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--dim); flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  .crew { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 1000px) { .crew { grid-template-columns: 1fr; } }
+  .crew .panel { border-top: 3px solid var(--c); }
+  .crew-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .crew-head input { font-size: 16px; font-weight: 800; color: var(--c); background: transparent; border: 1px dashed transparent; padding: 2px 4px; width: 60%; }
+  .crew-head input:hover, .crew-head input:focus { border-color: var(--line); outline: none; }
+  .crew-head .role { font-size: 10px; letter-spacing: .2em; color: var(--dim); text-transform: uppercase; }
+  .progress { font-size: 11px; color: var(--dim); margin-bottom: 8px; }
+  .task { display: grid; grid-template-columns: 22px 46px 1fr; gap: 8px; padding: 8px 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; align-items: start; }
+  .task:hover { background: #0a1626; }
+  .task .box { width: 18px; height: 18px; border: 2px solid var(--dim); border-radius: 4px; margin-top: 1px; display: grid; place-items: center; font-size: 12px; }
+  .task .tm { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .task .ttl { font-weight: 700; }
+  .task .det { font-size: 12px; color: var(--dim); margin-top: 2px; line-height: 1.4; }
+  .task .shared { font-size: 9px; letter-spacing: .15em; color: var(--all); margin-left: 6px; }
+  .task.done { opacity: .4; }
+  .task.done .ttl { text-decoration: line-through; }
+  .task.done .box { background: var(--green); border-color: var(--green); color: #002; }
+  .task.now { border-color: var(--gold); background: #2a2210; }
+  .task.now .tm { color: var(--gold); }
+  .task.late { border-color: var(--red); background: #2a0f16; }
+  .task.late .tm { color: var(--red); }
+
+  .row4 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 1000px) { .row4 { grid-template-columns: 1fr; } }
+  .log { max-height: 260px; overflow: auto; font-size: 12px; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed #1a3150; }
+  .log .ts { color: var(--gold); margin-right: 8px; }
+  .check label { display: flex; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 13px; align-items: flex-start; }
+  .check label small { color: var(--dim); }
+  .check input { margin-top: 2px; accent-color: var(--green); }
+  .notes { font-size: 12px; color: var(--dim); line-height: 1.6; }
+  .notes b { color: var(--text); }
+
+  .banner { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 10; background: var(--red); color: #fff; padding: 12px 44px 12px 16px; border-radius: 10px; font-weight: 800; letter-spacing: .05em; box-shadow: 0 10px 30px #000a; display: none; max-width: 90vw; min-width: 320px; }
+  .banner .b-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 0; }
+  .banner .b-row + .b-row { border-top: 1px solid #ffffff44; }
+  .banner .b-done { background: #fff; color: #7a0010; border: 0; font-weight: 800; white-space: nowrap; }
+  .banner .b-done:hover { background: var(--green); color: #002; }
+  .banner .b-close { position: absolute; top: 8px; right: 8px; background: transparent; border: 0; color: #fff; font-size: 16px; padding: 2px 8px; }
+  .banner.show { display: block; animation: drop .3s ease-out; }
+  @keyframes drop { from { transform: translate(-50%, -20px); opacity: 0; } }
+  .lights { height: 6px; display: flex; gap: 0; justify-content: space-around; margin: -4px 0 0; }
+  .lights i { width: 8px; height: 8px; border-radius: 50%; animation: twinkle 1.6s infinite; }
+  @keyframes twinkle { 50% { opacity: .25; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="banner" id="banner"></div>
+
+<div class="wrap">
+  <div class="lights" id="lights"></div>
+  <header class="panel">
+    <div class="brand">
+      <div class="t1">★ NORTH POLE MISSION CONTROL ★</div>
+      <div class="t2">OPERATION <span>XMAS DINNER</span></div>
+      <div class="t3">Target: wheels down on the table 17:00 · 5 Dec 2026</div>
+    </div>
+    <div class="tminus">
+      <div class="lbl" id="tlabel">T-MINUS TO DINNER</div>
+      <div class="big" id="tminus">--:--:--</div>
+      <div class="phase" id="phase">STANDBY</div>
+    </div>
+    <div class="clockbox">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="sim">
+        <button id="soundBtn" title="Browsers block audio until you click once">🔇 Enable alarms</button>
+        <button id="liveBtn" class="on">LIVE</button>
+        <input type="time" id="jumpTime" title="Rehearse: jump to a time">
+        <select id="speed" title="Rehearsal speed">
+          <option value="1">1×</option><option value="10">10×</option><option value="60">60×</option><option value="300">300×</option>
+        </select>
+      </div>
+      <div class="simflag" id="simflag"></div>
+    </div>
+  </header>
+
+  <div class="row2">
+    <div class="panel">
+      <h2>Next up <span class="tag" id="nextCount"></span></h2>
+      <div id="next"></div>
+    </div>
+    <div class="panel">
+      <h2>Active timers <span class="tag">starts when you tick a timed task</span></h2>
+      <div id="timers"></div>
+    </div>
+    <div class="panel">
+      <h2>Equipment status</h2>
+      <div class="equip" id="equip"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Flight plan
+      <span>
+        <button data-zoom="full">Full afternoon</button>
+        <button data-zoom="final">Final hour</button>
+        <button data-zoom="auto" class="on">Auto</button>
+      </span>
+    </h2>
+    <div class="gantt" id="gantt"></div>
+    <div class="legend" style="margin-top:10px">
+      <span><i style="background:var(--red)"></i>Oven</span>
+      <span><i style="background:var(--gold)"></i>Air fryer</span>
+      <span><i style="background:var(--ice)"></i>Hob</span>
+      <span><i style="background:var(--green)"></i>Microwave</span>
+      <span><i style="background:#6b7fa0"></i>Prep</span>
+      <span><i style="background:repeating-linear-gradient(45deg,#ff4d5e88 0 3px,transparent 3px 6px)"></i>Resting / keep warm</span>
+    </div>
+  </div>
+
+  <div class="crew" id="crew"></div>
+
+  <div class="row4">
+    <div class="panel">
+      <h2>Mission log <button id="resetBtn" title="Clear all ticks">Reset mission</button></h2>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="panel">
+      <h2>Pre-flight checklist <span class="tag">stuff that's easy to forget</span></h2>
+      <div class="check" id="check"></div>
+    </div>
+  </div>
+
+  <div class="panel notes">
+    <h2>Flight notes</h2>
+    <b>Oven strategy:</b> it runs at 180°C for turkey, wellingtons, then jumps to 220°C at 16:25 for potatoes and carrots. The turkey must come out at 16:25 to free the oven, so it gets its 10-min stand, then stays whole under foil and a tea towel until Dad carves it at 16:54 (about 3 min).<br>
+    <b>Air fryer</b> handles pigs, then stuffing, then yorkshires back to back. Got a two-drawer one? Run pigs and stuffing side by side and relax.<br>
+    <b>Hob at 16:55</b> needs 4 rings: sprouts, broccoli, Bisto, bread sauce.<br>
+    <b>Turkey running late?</b> If it's under 75°C at 16:15, give it 10 more mins and push everything from 16:25 back by 10. The tasks still tick in order.<br>
+    <b>Rehearse</b> by picking a time top right (e.g. 16:20) at 60×. Hit LIVE to come back to real time. Your ticks are saved in this browser.
+  </div>
+</div>
+
+<script>
+const CREW = {
+  me:  { name: "Me",             role: "Hob & veg commander",       color: "var(--me)" },
+  bil: { name: "Bro-in-law", role: "Air fryer, micro & table",  color: "var(--bil)" },
+  dad: { name: "Dad",            role: "Oven & turkey commander",   color: "var(--dad)" },
+};
+
+const TASKS = [
+  ["k1","13:00",null,"all","Mission briefing","Read the plan together. Clear worktops, empty the dishwasher, new bin bag. Me: read the turkey packet now (leave it in the freezer) and check it says cook from frozen and 110 min at 180°C."],
+  ["p1","13:05",null,"dad","Prep sprouts","Trim the stalk ends, peel off any tatty outer leaves, rinse. Halve big ones so they all cook in 8 min."],
+  ["p2","13:05",null,"bil","Prep carrots","Peel, top & tail, cut into batons (about 1cm thick, finger length) so they roast in 30 min."],
+  ["p4","13:05",null,"me","Prep broccoli","Cut into even florets, slice the thick stalk into coins. Rinse and leave in a bowl."],
+  ["p5","13:30",null,"bil","Set the table","Cloth, cutlery, glasses, crackers, napkins, salt & pepper, cranberry sauce. Chill the drinks."],
+  ["p7","14:00",null,"me","Hob prep","Get pans out: 2 for veg, 1 small for Bisto, 1 small for bread sauce. Measure the milk. Gravy jug ready. Find the foil and the meat thermometer for Dad."],
+  ["p6","14:15",null,"dad","Oven layout & kit","Shelves: turkey in the middle, room below for wellingtons, top shelf free for potatoes later. Line the trays. Get serving dishes out."],
+  ["o1","14:20",15,"dad","🔥 OVEN ON → 180°C","Preheat. With a fan oven, check the packet: lots say 160–170°C fan."],
+  ["p3","14:25",null,"me","Prep the turkey","Straight from the freezer: unwrap it into the roasting tin and hand it to Dad for 14:35. Keep it frozen until now; cook-from-frozen times assume it's frozen solid.","14:35"],
+  ["o2","14:35",110,"dad","Turkey IN","Middle shelf, covered with foil, 110 min from frozen. Tick this when it goes in and the timer starts."],
+  ["k2","14:40",null,"all","Wash-up & tea break","Clear up the prep mess and put the kettle on. Pace yourselves."],
+  ["w0","15:20",null,"bil","Wellingtons onto tray","Unbox them onto a lined baking tray and hand to Dad.","15:30"],
+  ["w1","15:30",55,"dad","Wellingtons IN (oven)","Lower shelf, 180°C, 55 min. They come out with the turkey."],
+  ["o2b","15:35",null,"dad","Foil OFF the turkey","It's been in for an hour: take the foil off so the skin can brown. Keep the foil for resting later.","15:40"],
+  ["k3","15:45",null,"me","Reset the kitchen","Run or empty the dishwasher, clear the worktops, make space for the resting turkey and serving dishes."],
+  ["o3","16:00",null,"dad","Check turkey","Baste if there are juices. Tent loosely with foil if it's browning too fast."],
+  ["r0","16:10",null,"bil","Potatoes & carrots ready","Potatoes on a tray. Toss the carrots in oil, salt and pepper (honey or thyme optional) on a tray."],
+  ["o4","16:15",null,"dad","Turkey temp check","Thermometer in the thickest part: you need 75°C+ with clear juices. Not there yet? Give it 10 more mins and push the 16:25 steps back."],
+  ["o5","16:25",null,"dad","Turkey & wellingtons OUT","Turkey onto a board, tent with foil and a tea towel. It needs 10 min to stand; leave it wrapped and in one piece after that so it stays hot until carving. Wellingtons out, loosely foiled."],
+  ["o6","16:25",5,"dad","🔥 OVEN UP → 220°C","Turn it up straight away."],
+  ["a1","16:25",18,"bil","Pigs in blankets → air fryer","170°C, 18 min."],
+  ["o7","16:30",30,"dad","Potatoes + carrots IN","220°C, 30 min. Potatoes on the top shelf."],
+  ["h1","16:35",null,"me","Kettle on, fill veg pans","Two pans of salted water brought to the boil, ready for 16:50."],
+  ["a2","16:43",null,"bil","Pigs OUT","Into a serving dish, cover with foil."],
+  ["a3","16:45",8,"bil","Stuffing → air fryer","180°C, 8 min."],
+  ["m1","16:45",5,"bil","Red cabbage → microwave","5 min. Keep it covered afterwards."],
+  ["o8","16:45",null,"dad","Shake the potatoes","Turn the potatoes and carrots so they colour evenly."],
+  ["h1b","16:48",null,"me","Re-boil the kettle","Fresh boiling water ready for the Bisto gravy at 16:52.","16:52"],
+  ["h2","16:50",8,"me","Sprouts IN","Boiling salted water, 8 min."],
+  ["m2","16:50",3,"bil","Chicken gravy → microwave","3 min, stir halfway."],
+  ["h3","16:52",5,"me","Bisto gravy on hob","Granules plus boiling water, simmer for 5 min, keep stirring."],
+  ["o9","16:52",null,"dad","Wellingtons back in","Lower shelf of the 220°C oven for 6–8 min to crisp them up again."],
+  ["h4","16:53",5,"me","Broccoli IN","Boiling salted water, about 5 min (tender but still bright green)."],
+  ["a4","16:54",5,"bil","Yorkshires → air fryer","180°C, 5 min."],
+  ["c1","16:54",3,"dad","Carve the turkey","Takes a couple of minutes. Carving at the last minute keeps it hot. Onto a platter, pour the resting juices into the gravy."],
+  ["h5","16:55",2,"me","Bread sauce on hob","With the milk, 2 min, stirring all the time."],
+  ["m3","16:56",1,"bil","Cabbage top-up","1 min blast so it's piping hot."],
+  ["h6","16:58",null,"me","Drain the veg","Drain sprouts & broccoli, add a knob of butter and black pepper, into dishes."],
+  ["k9","17:00",null,"all","🎄 DINNER IS SERVED","Everything out and onto the table. Pull the crackers. Oven OFF!"],
+].map(([id,t,dur,who,title,det,by]) => ({id,t,dur,who,title,det,by}));
+
+const addMins = (hm, m) => { const [h, x] = hm.split(":").map(Number), v = h * 60 + x + m; return [Math.floor(v / 60), v % 60].map(n => String(n).padStart(2, "0")).join(":"); };
+TASKS.forEach(task => {
+  const next = TASKS.filter(o => o.t > task.t && (o.who === task.who || o.who === "all" || task.who === "all")).map(o => o.t).sort()[0];
+  task.window = !task.dur && !!(task.by || next);
+  task.by = task.by || (task.dur || !next ? addMins(task.t, 5) : next);
+});
+
+const EQUIP = {
+  oven: { name: "OVEN", segs: [
+    ["14:20","14:35","PREHEATING","→ 180°C","warm"],
+    ["14:35","15:30","180°C","Turkey","hot"],
+    ["15:30","16:25","180°C","Turkey + Wellingtons","hot"],
+    ["16:25","16:30","HEATING","→ 220°C","warm"],
+    ["16:30","16:52","220°C","Potatoes + Carrots","hot"],
+    ["16:52","17:00","220°C","Potatoes, Carrots, Wellingtons","hot"],
+  ]},
+  airfryer: { name: "AIR FRYER", segs: [
+    ["16:25","16:43","170°C","Pigs in blankets","hot"],
+    ["16:45","16:53","180°C","Stuffing","hot"],
+    ["16:54","16:59","180°C","Yorkshire puds","hot"],
+  ]},
+  hob: { name: "HOB", segs: [
+    ["16:35","16:50","HEATING","Veg water to boil","warm"],
+    ["16:50","16:52","1 RING","Sprouts","hot"],
+    ["16:52","16:53","2 RINGS","Sprouts, Bisto","hot"],
+    ["16:53","16:55","3 RINGS","Sprouts, Broccoli, Bisto","hot"],
+    ["16:55","16:57","4 RINGS","Sprouts, Broccoli, Bisto, Bread sauce","hot"],
+    ["16:57","16:58","2 RINGS","Sprouts, Broccoli","hot"],
+  ]},
+  micro: { name: "MICROWAVE", segs: [
+    ["16:45","16:50","ON","Red cabbage","hot"],
+    ["16:50","16:53","ON","Chicken gravy","hot"],
+    ["16:56","16:57","ON","Cabbage top-up","hot"],
+  ]},
+};
+
+const GANTT = [
+  ["Prep (veg, table)","prep","13:00","14:20"],
+  ["Oven preheat 180","oven","14:20","14:35"],
+  ["Turkey","oven","14:35","16:25"],
+  ["Turkey standing","rest","16:25","16:35"],
+  ["Turkey kept warm (foil)","rest","16:35","16:54"],
+  ["Carve turkey","prep","16:54","16:57"],
+  ["Wellingtons","oven","15:30","16:25"],
+  ["Wellingtons crisp","oven","16:52","17:00"],
+  ["Oven → 220","oven","16:25","16:30"],
+  ["Roast potatoes","oven","16:30","17:00"],
+  ["Roast carrots","oven","16:30","17:00"],
+  ["Pigs in blankets","airfryer","16:25","16:43"],
+  ["Stuffing","airfryer","16:45","16:53"],
+  ["Yorkshire puds","airfryer","16:54","16:59"],
+  ["Veg water","hob","16:35","16:50"],
+  ["Sprouts","hob","16:50","16:58"],
+  ["Broccoli","hob","16:53","16:58"],
+  ["Bisto gravy","hob","16:52","16:57"],
+  ["Bread sauce","hob","16:55","16:57"],
+  ["Red cabbage","micro","16:45","16:50"],
+  ["Chicken gravy","micro","16:50","16:53"],
+];
+
+const CHECKLIST = [
+  ["Meat thermometer", "the only reliable way to know turkey from frozen is done"],
+  ["Tin foil + tea towels", "for resting the turkey and keeping things warm"],
+  ["Cooking oil / goose fat", "potatoes & carrots"],
+  ["Butter, salt, pepper", "for the veg"],
+  ["Cranberry sauce", "not on the list!"],
+  ["Crackers & hats", ""],
+  ["Drinks chilled", "plus something soft for the drivers"],
+  ["Pudding / dessert", "nothing on the list after the main course"],
+  ["Enough serving dishes", "about 12 things are coming out at once"],
+  ["Gravy jugs ×2", "chicken + Bisto"],
+  ["Kettle filled", "for veg water and Bisto"],
+  ["Milk for bread sauce", ""],
+  ["Who's vegetarian?", "the wellingtons have brie, so they're veggie, not vegan"],
+  ["Check the turkey packet", "make sure it really says cook from frozen"],
+  ["Bin space / dishwasher empty", "before the chaos starts"],
+];
+
+const KEY = "xmas2026-mission";
+const state = Object.assign({ done: {}, names: {}, checks: {}, log: [], acked: {} }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+for (const k in state.names) if (CREW[k]) CREW[k].name = state.names[k];
+
+let sim = null;
+const now = () => sim ? sim.base + (Date.now() - sim.real) * sim.speed : Date.now();
+const at = hm => { const [h, m] = hm.split(":").map(Number); const d = new Date(now()); d.setHours(h, m, 0, 0); return d.getTime(); };
+const pad = n => String(n).padStart(2, "0");
+const fmtClock = ms => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const fmtDur = ms => { const s = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${pad(m)}:${pad(x)}`; };
+const whoName = w => w === "all" ? "ALL CREW" : CREW[w].name;
+const whoColor = w => w === "all" ? "var(--all)" : CREW[w].color;
+
+let audio = null;
+function beep(times = 2, freq = 880) {
+  if (!audio) return;
+  for (let i = 0; i < times; i++) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    const t0 = audio.currentTime + i * 0.25;
+    o.frequency.value = freq; o.type = "square";
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+    o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.2);
+  }
+}
+document.getElementById("soundBtn").onclick = e => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume(); e.target.textContent = "🔔 Alarms armed"; e.target.classList.add("on"); beep(1, 660);
+};
+
+function log(msg) {
+  state.log.unshift([fmtClock(now()).slice(0, 5), msg]);
+  state.log = state.log.slice(0, 200); save(); renderLog();
+}
+function renderLog() {
+  document.getElementById("log").innerHTML = state.log.length
+    ? state.log.map(([t, m]) => `<div><span class="ts">${t}</span>${m}</div>`).join("")
+    : `<div class="empty">Awaiting launch. Tick tasks as you go.</div>`;
+}
+
+let bannerTimer, bannerMsg = "", bannerTasks = [];
+function banner(msg, taskIds = []) {
+  if (msg) bannerMsg = msg;
+  bannerTasks = [...new Set([...bannerTasks, ...taskIds])];
+  renderBanner();
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { bannerMsg = ""; renderBanner(); }, 12000);
+}
+function hideBanner() { bannerMsg = ""; bannerTasks = []; renderBanner(); }
+function renderBanner() {
+  const b = document.getElementById("banner");
+  bannerTasks = bannerTasks.filter(id => !state.done[id]);
+  const rows = bannerTasks.map(id => TASKS.find(t => t.id === id)).map(t =>
+    `<div class="b-row"><span>⏰ ${t.t} · ${whoName(t.who)}: ${t.title}</span><button class="b-done" data-complete="${t.id}">✓ Complete</button></div>`);
+  if (bannerMsg) rows.unshift(`<div class="b-row"><span>${bannerMsg}</span></div>`);
+  b.innerHTML = rows.length ? rows.join("") + `<button class="b-close" data-close title="Dismiss">✕</button>` : "";
+  b.classList.toggle("show", rows.length > 0);
+}
+document.getElementById("banner").onclick = e => {
+  if (e.target.dataset.complete) toggle(e.target.dataset.complete);
+  else if ("close" in e.target.dataset) hideBanner();
+};
+
+function toggle(id) {
+  const t = TASKS.find(x => x.id === id);
+  if (state.done[id]) { delete state.done[id]; delete state.acked[id]; log(`↺ Un-ticked: ${t.title}`); }
+  else { state.done[id] = now(); log(`✔ ${whoName(t.who)}: ${t.title}${t.dur ? ` (timer ${t.dur} min started)` : ""}`); }
+  save(); render();
+}
+
+function renderCrew() {
+  const el = document.getElementById("crew");
+  el.innerHTML = Object.entries(CREW).map(([k, c]) => `
+    <div class="panel" style="--c:${c.color}">
+      <div class="crew-head"><input value="${c.name}" data-crew="${k}" aria-label="Crew name"><span class="role">${c.role}</span></div>
+      <div class="progress" data-prog="${k}"></div>
+      <div data-list="${k}"></div>
+    </div>`).join("");
+  el.querySelectorAll("input[data-crew]").forEach(inp => inp.onchange = () => {
+    CREW[inp.dataset.crew].name = state.names[inp.dataset.crew] = inp.value || CREW[inp.dataset.crew].name; save(); render();
+  });
+}
+
+function taskClass(t, n) {
+  if (state.done[t.id]) return "done";
+  const s = at(t.t);
+  if (n >= at(t.by)) return "late";
+  if (n >= s - 2 * 60e3) return "now";
+  return "";
+}
+
+function renderLists(n) {
+  for (const k of Object.keys(CREW)) {
+    const mine = TASKS.filter(t => t.who === k || t.who === "all");
+    const done = mine.filter(t => state.done[t.id]).length;
+    document.querySelector(`[data-prog="${k}"]`).textContent = `${done}/${mine.length} complete`;
+    document.querySelector(`[data-list="${k}"]`).innerHTML = mine.map(t => `
+      <div class="task ${taskClass(t, n)}" data-id="${t.id}">
+        <div class="box">${state.done[t.id] ? "✓" : ""}</div>
+        <div class="tm">${t.t}</div>
+        <div><div class="ttl">${t.title}${t.who === "all" ? '<span class="shared">ALL</span>' : ""}${t.dur ? ` <span style="color:var(--dim);font-weight:400">⏱ ${t.dur}m</span>` : ""}${t.window ? ` <span style="color:var(--dim);font-weight:400">· done by ${t.by}</span>` : ""}</div><div class="det">${t.det}</div></div>
+      </div>`).join("");
+  }
+}
+document.getElementById("crew").addEventListener("click", e => {
+  const row = e.target.closest(".task"); if (row) toggle(row.dataset.id);
+});
+
+function renderNext(n) {
+  const pending = TASKS.filter(t => !state.done[t.id]).sort((a, b) => at(a.t) - at(b.t));
+  const show = pending.slice(0, 6);
+  document.getElementById("nextCount").textContent = `${pending.length} remaining`;
+  document.getElementById("next").innerHTML = show.length ? show.map(t => {
+    const d = at(t.t) - n;
+    const over = n - at(t.by);
+    const label = d > 0 ? `in ${fmtDur(d)}` : over >= 0 ? `LATE ${fmtDur(over)}` : t.window ? `NOW · by ${t.by}` : "NOW";
+    return `<div class="next-item ${d <= 0 ? "due" : ""}" style="border-left-color:${whoColor(t.who)}">
+      <div><div class="when">${t.t}</div><div class="who">${whoName(t.who)}</div></div>
+      <div>${t.title}</div><div class="in">${label}</div></div>`;
+  }).join("") : `<div class="empty">🎉 All tasks complete. Merry Christmas!</div>`;
+}
+
+function renderTimers(n) {
+  const active = TASKS.filter(t => t.dur && state.done[t.id] && !state.acked[t.id]);
+  const el = document.getElementById("timers");
+  if (!active.length) { el.innerHTML = `<div class="empty">No timers running.</div>`; return; }
+  el.innerHTML = active.map(t => {
+    const start = state.done[t.id], end = start + t.dur * 60e3, rem = end - n;
+    const pct = Math.min(100, Math.max(0, (n - start) / (end - start) * 100));
+    const done = rem <= 0;
+    return `<div class="timer ${done ? "done" : ""}">
+      <div class="top"><span>${t.title} <span style="color:var(--dim)">· ${whoName(t.who)}</span></span>
+      <span class="rem">${done ? "DONE" : fmtDur(rem)}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${done ? `<div style="margin-top:6px"><button data-ack="${t.id}">Acknowledge</button></div>` : ""}
+    </div>`;
+  }).join("");
+}
+document.getElementById("timers").addEventListener("click", e => {
+  const id = e.target.dataset.ack; if (id) { state.acked[id] = true; save(); render(); }
+});
+
+function renderEquip(n) {
+  document.getElementById("equip").innerHTML = Object.values(EQUIP).map(eq => {
+    const cur = eq.segs.find(s => n >= at(s[0]) && n < at(s[1]));
+    const nxt = eq.segs.find(s => at(s[0]) > n);
+    const cls = cur ? cur[4] : "idle";
+    return `<div class="eq ${cls}"><div class="led"></div><div class="name">${eq.name}</div>
+      <div class="state">${cur ? cur[2] : "OFF"}</div>
+      <div class="what">${cur ? `${cur[3]} · until ${cur[1]}` : ""}</div>
+      <div class="nxt">${nxt ? `Next ${nxt[0]}: ${nxt[2]} ${nxt[3]}` : cur ? "" : "Finished for today"}</div></div>`;
+  }).join("");
+}
+
+let zoom = "auto";
+document.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => {
+  zoom = b.dataset.zoom;
+  document.querySelectorAll("[data-zoom]").forEach(x => x.classList.toggle("on", x === b));
+  renderGantt(now());
+});
+function renderGantt(n) {
+  const final = zoom === "final" || (zoom === "auto" && n >= at("16:00"));
+  const from = at(final ? "16:00" : "13:00"), to = at("17:05");
+  const pos = ms => ((Math.min(Math.max(ms, from), to) - from) / (to - from)) * 100;
+  const rows = GANTT.filter(g => at(g[3]) > from).map(([label, cls, s, e]) => {
+    const l = pos(at(s)), w = pos(at(e)) - l;
+    return `<div class="g-row"><div class="g-label">${label}</div><div class="g-track"><div class="g-bar ${cls}" style="left:${l}%;width:${w}%" title="${label} ${s}–${e}"></div></div></div>`;
+  }).join("");
+  const step = final ? 5 : 30, ticks = [];
+  for (let t = from; t <= to; t += step * 60e3) { const d = new Date(t); ticks.push(`<span style="left:${pos(t)}%">${pad(d.getHours())}:${pad(d.getMinutes())}</span>`); }
+  const nowLine = n >= from && n <= to ? `<div class="g-now" style="left:calc(150px + (100% - 150px) * ${pos(n) / 100})"></div>` : "";
+  document.getElementById("gantt").innerHTML = rows + `<div class="g-axis"><div></div><div class="g-ticks">${ticks.join("")}</div></div>` + nowLine;
+}
+
+function renderChecklist() {
+  const el = document.getElementById("check");
+  el.innerHTML = CHECKLIST.map(([item, note], i) =>
+    `<label><input type="checkbox" data-c="${i}" ${state.checks[i] ? "checked" : ""}><span>${item} ${note ? `<small>· ${note}</small>` : ""}</span></label>`).join("");
+  el.onchange = e => { state.checks[e.target.dataset.c] = e.target.checked; save(); };
+}
+
+function renderHeader(n) {
+  document.getElementById("clock").textContent = fmtClock(n);
+  const target = at("17:00"), d = target - n;
+  document.getElementById("tlabel").textContent = d >= 0 ? "T-MINUS TO DINNER" : "T-PLUS · ENJOY";
+  document.getElementById("tminus").textContent = fmtDur(Math.abs(d)).padStart(7, "0");
+  const phase = n < at("13:00") ? "STANDBY · PRE-FLIGHT"
+    : n < at("14:20") ? "PHASE 1 · PREP"
+    : n < at("16:25") ? "PHASE 2 · TURKEY ORBIT"
+    : n < at("16:45") ? "PHASE 3 · OVEN SWAP"
+    : n < at("17:00") ? "PHASE 4 · FINAL APPROACH"
+    : "TOUCHDOWN 🎄";
+  document.getElementById("phase").textContent = phase;
+  document.getElementById("simflag").textContent = sim ? `REHEARSAL MODE · ${sim.speed}×` : "";
+}
+
+const alerted = new Set(), timerAlerted = new Set();
+function primeAlerts() {
+  const n = now();
+  alerted.clear(); timerAlerted.clear();
+  TASKS.forEach(t => { if (at(t.t) <= n) alerted.add(t.id); });
+  TASKS.forEach(t => { if (t.dur && state.done[t.id] && state.done[t.id] + t.dur * 60e3 <= n) timerAlerted.add(t.id); });
+}
+function checkAlerts(n) {
+  const due = TASKS.filter(t => !alerted.has(t.id) && at(t.t) <= n);
+  due.forEach(t => alerted.add(t.id));
+  const pending = due.filter(t => !state.done[t.id]);
+  if (pending.length) {
+    const msg = pending.map(t => `${whoName(t.who)}: ${t.title}`).join("  ·  ");
+    banner("", pending.map(t => t.id)); log(`⏰ DUE: ${msg}`); beep(3);
+  }
+  TASKS.forEach(t => {
+    if (t.dur && state.done[t.id] && !timerAlerted.has(t.id) && state.done[t.id] + t.dur * 60e3 <= n) {
+      timerAlerted.add(t.id); banner(`🔔 TIMER DONE: ${t.title}`); log(`🔔 Timer done: ${t.title}`); beep(5, 1200);
+    }
+  });
+}
+
+let lastFull = 0;
+function render() {
+  const n = now();
+  renderHeader(n); renderNext(n); renderTimers(n); renderEquip(n); renderLists(n); renderGantt(n); renderBanner();
+  lastFull = n;
+}
+function tick() {
+  const n = now();
+  checkAlerts(n);
+  renderHeader(n); renderNext(n); renderTimers(n); renderEquip(n);
+  if (Math.abs(n - lastFull) >= 15000 || sim) { renderLists(n); renderGantt(n); lastFull = n; }
+}
+
+document.getElementById("liveBtn").onclick = () => { sim = null; document.getElementById("liveBtn").classList.add("on"); document.getElementById("jumpTime").value = ""; primeAlerts(); render(); };
+function startSim(baseMs) {
+  sim = { base: baseMs, real: Date.now(), speed: Number(document.getElementById("speed").value) };
+  document.getElementById("liveBtn").classList.remove("on"); primeAlerts(); render();
+}
+document.getElementById("jumpTime").onchange = e => { if (e.target.value) startSim(at(e.target.value)); };
+document.getElementById("speed").onchange = () => startSim(now());
+document.getElementById("resetBtn").onclick = () => {
+  if (!confirm("Clear all ticks, timers and the log?")) return;
+  state.done = {}; state.acked = {}; state.log = []; save(); primeAlerts(); render(); renderLog();
+};
+
+(function lights() {
+  const cols = ["var(--red)", "var(--green)", "var(--gold)", "var(--ice)"];
+  document.getElementById("lights").innerHTML = Array.from({ length: 40 }, (_, i) =>
+    `<i style="background:${cols[i % 4]};box-shadow:0 0 8px ${cols[i % 4]};animation-delay:${(i % 5) * 0.3}s"></i>`).join("");
+})();
+
+(function snow() {
+  const c = document.getElementById("snow"), ctx = c.getContext("2d");
+  let flakes = [];
+  const resize = () => { c.width = innerWidth; c.height = innerHeight; flakes = Array.from({ length: Math.floor(innerWidth / 12) }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 2 + .5, s: Math.random() * .6 + .2, d: Math.random() * 2 * Math.PI })); };
+  resize(); addEventListener("resize", resize);
+  (function frame() {
+    ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = "#fff";
+    for (const f of flakes) {
+      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .3;
+      if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  })();
+})();
+
+renderCrew(); renderChecklist(); renderLog(); primeAlerts(); render();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

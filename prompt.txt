@@ -1,0 +1,13 @@
+it is Dec 5th 2026, myself, brother and law and dad are cooking christmas dinner (early family event)
+
+"stuff to cook.txt" contains all the items we need to prepare and cook
+
+come up with a plan to help us prepare and cook to have dinner on the table at 5pm
+
+create an interactive website where we can tick off tasks as we go and have some sort of timer running where we can see what needs to happen at what times, including when to turn on the oven etc, as the afternoon progresses
+
+tasks should be divvyed up between the three of us
+
+i am invisioning some sort of missing control style UI with a festive twist
+
+let me know if i am missing anything
