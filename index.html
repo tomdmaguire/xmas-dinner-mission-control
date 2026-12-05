@@ -214,7 +214,7 @@
   <div class="panel notes">
     <h2>Flight notes</h2>
     <b>Oven strategy:</b> it runs at 180°C for turkey, wellingtons, then jumps to 220°C at 16:25 for potatoes and carrots. The turkey must come out at 16:25 to free the oven, so it gets its 10-min stand, then stays whole under foil and a tea towel until Dad carves it at 16:54 (about 3 min).<br>
-    <b>Air fryer</b> handles pigs, then stuffing, then yorkshires back to back. Got a two-drawer one? Run pigs and stuffing side by side and relax.<br>
+    <b>Air fryer</b> has two drawers. Drawer 1 does pigs, then stuffing, then yorkshires. Drawer 2 re-crisps the wellingtons at 16:52, because the potatoes and carrots fill the oven.<br>
     <b>Hob at 16:55</b> needs 4 rings: sprouts, broccoli, Bisto, bread sauce.<br>
     <b>Turkey running late?</b> If it's under 75°C at the 16:25 check, put it back for 10 more mins. Everything from 16:25 then slips by 10, so dinner is about 17:10. The tasks still tick in order.<br>
     <b>Rehearse</b> by picking a time top right (e.g. 16:20) at 60×. Hit LIVE to come back to real time. Your ticks are saved in this browser.
@@ -259,7 +259,7 @@ const TASKS = [
   ["h2","16:50",8,"me","Sprouts IN","Boiling salted water, 8 min."],
   ["m2","16:50",3,"bil","Chicken gravy → microwave","3 min, stir halfway."],
   ["h3","16:52",5,"me","Bisto gravy on hob","Granules plus boiling water, simmer for 5 min, keep stirring."],
-  ["o9","16:52",null,"dad","Wellingtons back in","Lower shelf of the 220°C oven for 6–8 min to crisp them up again."],
+  ["a5","16:52",5,"bil","Wellingtons → air fryer (drawer 2)","180°C, 5 min to crisp them up again. They're already cooked, so just make sure they're hot through."],
   ["h4","16:53",5,"me","Broccoli IN","Boiling salted water, about 5 min (tender but still bright green)."],
   ["a4","16:54",5,"bil","Yorkshires → air fryer","180°C, 5 min."],
   ["c1","16:54",3,"dad","Carve the turkey","Takes a couple of minutes. Carving at the last minute keeps it hot. Onto a platter, pour the resting juices into the gravy."],
@@ -282,13 +282,15 @@ const EQUIP = {
     ["14:35","15:30","180°C","Turkey","hot"],
     ["15:30","16:25","180°C","Turkey + Wellingtons","hot"],
     ["16:25","16:30","HEATING","→ 220°C","warm"],
-    ["16:30","16:52","220°C","Potatoes + Carrots","hot"],
-    ["16:52","17:00","220°C","Potatoes, Carrots, Wellingtons","hot"],
+    ["16:30","17:00","220°C","Potatoes + Carrots","hot"],
   ]},
   airfryer: { name: "AIR FRYER", segs: [
     ["16:25","16:43","170°C","Pigs in blankets","hot"],
-    ["16:45","16:53","180°C","Stuffing","hot"],
-    ["16:54","16:59","180°C","Yorkshire puds","hot"],
+    ["16:45","16:52","180°C","Stuffing","hot"],
+    ["16:52","16:53","2 DRAWERS","Stuffing + Wellingtons","hot"],
+    ["16:53","16:54","180°C","Wellingtons","hot"],
+    ["16:54","16:57","2 DRAWERS","Yorkshires + Wellingtons","hot"],
+    ["16:57","16:59","180°C","Yorkshire puds","hot"],
   ]},
   hob: { name: "HOB", segs: [
     ["16:35","16:50","HEATING","Veg water to boil","warm"],
@@ -313,7 +315,7 @@ const GANTT = [
   ["Turkey kept warm (foil)","rest","16:35","16:54"],
   ["Carve turkey","prep","16:54","16:57"],
   ["Wellingtons","oven","15:30","16:25"],
-  ["Wellingtons crisp","oven","16:52","17:00"],
+  ["Wellingtons crisp","airfryer","16:52","16:57"],
   ["Oven → 220","oven","16:25","16:30"],
   ["Roast potatoes","oven","16:30","17:00"],
   ["Roast carrots","oven","16:30","17:00"],
